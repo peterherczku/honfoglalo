@@ -132,6 +132,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COL=[{c:'#b3342b',l:'#e3988c',d:'#7a1f19'},{c:'#2e66ad',l:'#96b8e3',d:'#1b3f70'},{c:'#3d8b30',l:'#a6d08f',d:'#245a1b'},{c:'#c9930a',l:'#f2d77a',d:'#7d5a00'},{c:'#7b3fa0',l:'#c9a6e0',d:'#4c2366'}];
 const MINP=3,MAXP=5;
+const ANSWER_SEC=12; // max. válaszidő másodpercben, mindkét kérdéstípusnál
 const SKILL={easy:{mc:.45,rel:.32,yr:45},mid:{mc:.62,rel:.18,yr:20},hard:{mc:.8,rel:.08,yr:7}};
 const R={};MAP.regions.forEach(r=>R[r.id]=r);
 const NUDGE={pestpiliss:[22,30]};for(const k in NUDGE){R[k].x+=NUDGE[k][0];R[k].y+=NUDGE[k][1]}
@@ -459,9 +460,9 @@ async function askMC(parts,title){
   const ans={};
   const bots=parts.filter(p=>!S.pl[p].human),humans=parts.filter(p=>S.pl[p].human);
   bots.forEach(p=>ans[p]=botMC(p,opts));
-  const base={t:'mc',qid:++QID,cat:q[0],q:q[1],title,o:opts.map(o=>o.t),parts,done:{},left:30,turn:null};
+  const base={t:'mc',qid:++QID,cat:q[0],q:q[1],title,o:opts.map(o=>o.t),parts,done:{},left:ANSWER_SEC,turn:null};
   V=base;
-  await collect(base,humans,bots,ans,30,'mc',()=>({a:-1,t:30}));
+  await collect(base,humans,bots,ans,ANSWER_SEC,'mc',()=>({a:-1,t:ANSWER_SEC}));
   humans.forEach(h=>{const a=ans[h];ans[h]={k:a&&a.a>=0&&a.a<4?a.a:-1}});
   const ok=opts.findIndex(o=>o.ok);
   const right=parts.filter(p=>ans[p].k===ok);
@@ -472,10 +473,10 @@ async function askTip(parts,title){
   const q=nextQ('tip');const ans={};
   const bots=parts.filter(p=>!S.pl[p].human),humans=parts.filter(p=>S.pl[p].human);
   bots.forEach(p=>ans[p]=botTip(p,q));
-  const base={t:'tip',qid:++QID,cat:q[0],q:q[1],unit:q[3],title,parts,done:{},left:40,turn:null};
+  const base={t:'tip',qid:++QID,cat:q[0],q:q[1],unit:q[3],title,parts,done:{},left:ANSWER_SEC,turn:null};
   V=base;
-  await collect(base,humans,bots,ans,40,'tip',()=>({a:null,t:40}));
-  humans.forEach(h=>{const a=ans[h];const n=a&&Number.isFinite(+a.a)&&a.a!==null?Math.max(0,Math.round(+a.a)):null;ans[h]={v:n,t:Math.min(40,Math.max(0,+a.t||40))}});
+  await collect(base,humans,bots,ans,ANSWER_SEC,'tip',()=>({a:null,t:ANSWER_SEC}));
+  humans.forEach(h=>{const a=ans[h];const n=a&&Number.isFinite(+a.a)&&a.a!==null?Math.max(0,Math.round(+a.a)):null;ans[h]={v:n,t:Math.min(ANSWER_SEC,Math.max(0,+a.t||ANSWER_SEC))}});
   const a=q[2];
   const rank=parts.slice().sort((x,y)=>{const dx=ans[x].v===null?Infinity:Math.abs(ans[x].v-a),dy=ans[y].v===null?Infinity:Math.abs(ans[y].v-a);return dx-dy||ans[x].t-ans[y].t});
   await reveal({...base,rev:{a,rank:rank.map(p=>({p,v:ans[p].v,t:ans[p].t}))}},humans);
