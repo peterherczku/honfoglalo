@@ -123,7 +123,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </div>
 <script src="js/questions.js"></script>
 <script src="js/map.js"></script>
-<script src="js/room-p2p.js"></script>
+<script src="js/config.js"></script>
+<script src="js/room-supabase.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -373,7 +374,7 @@ function pub(v){
 }
 async function initRoom(){
   try{ROOM=await window.claude?.use?.('room')}catch(e){ROOM=null}
-  if(!ROOM&&!window.claude&&window.MegyeharcP2P){try{await MegyeharcP2P.load();ROOM=MegyeharcP2P.room()}catch(e){ROOM=null}}
+  if(!ROOM&&!window.claude&&window.MegyeharcOnline){try{await MegyeharcOnline.load();ROOM=MegyeharcOnline.room()}catch(e){ROOM=null}}
   if(V.t==='menu')menu();
 }
 
