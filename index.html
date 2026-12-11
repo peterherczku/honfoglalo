@@ -461,15 +461,33 @@ const say=(ph,m)=>{if(ph)S.ph=ph;S.msg=m;pub()};
 const alive=()=>S.pl.map((p,i)=>i).filter(i=>S.pl[i].alive);
 const free=()=>IDS.filter(id=>S.own[id]===undefined);
 function frontier(p){const mine=owned(p),f=free().filter(id=>R[id].nb.some(n=>mine.includes(n)));return f.length?f:free()}
+// Random but well-spread castle spots. First find roughly how far apart n
+// castles can be at most (in counties), then place them at random with every
+// pair at least ~2/3 of that apart. Far from each other, yet games still vary.
+function spreadCaps(n){
+  const ids=free(),H={};ids.forEach(id=>H[id]=dist([id]));
+  const hop=(a,b)=>H[a][b]??99;
+  let best=0;
+  for(let t=0;t<40;t++){
+    const set=[pick(ids)];
+    while(set.length<n){let bi=null,bd=-1;for(const id of shuffle(ids)){if(set.includes(id))continue;const d=Math.min(...set.map(c=>hop(c,id)));if(d>bd){bd=d;bi=id}}set.push(bi)}
+    let m=99;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)m=Math.min(m,hop(set[i],set[j]));best=Math.max(best,m);
+  }
+  for(let need=Math.max(2,Math.ceil(best*.65));need>=1;need--){
+    for(let t=0;t<300;t++){
+      const set=[];
+      for(const id of shuffle(ids)){if(set.every(c=>hop(c,id)>=need))set.push(id);if(set.length===n)return set}
+    }
+  }
+  return shuffle(ids).slice(0,n);
+}
 const STEPS={
  async cap(){
   // every castle is placed at random, none next to another
   S.turn=null;say('Várépítés','A várak helyét a sors jelöli ki…');await sleep(900);
+  const spots=spreadCaps(S.pl.length);
   for(let p=0;p<S.pl.length;p++){
-    const caps=S.pl.filter(x=>x.cap).map(x=>x.cap);
-    const bad=new Set(caps.flatMap(c=>[c,...R[c].nb]));
-    let ok=free().filter(id=>!bad.has(id));if(!ok.length)ok=free();
-    const id=pick(ok);S.turn=p;
+    const id=spots[p];S.turn=p;
     S.own[id]=p;S.val[id]=1000;S.pl[p].cap=id;
     say(null,`${nameOf(p)} vára: ${R[id].name}.`);await flash(id);await sleep(500);
   }
