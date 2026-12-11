@@ -221,7 +221,7 @@ function paint(){
     return nm+`<g transform="translate(${r.x} ${r.y+2})"><path d="M-17 -9h34v13l-17 7-17-7z" fill="${COL[S.pl[o].ci].c}" stroke="#2c1a0b" stroke-width="1.3"/><text class="vb" y="3" fill="#fff">${S.val[r.id]}</text></g>`;
   }).join('');
   $('#top').style.setProperty('--n',Math.max(3,S.pl.length));
-  $('#top').innerHTML=['menu','lobby','setup'].includes(V.t)?'':S.pl.map((p,i)=>`<div class="pl${S.turn===i?' on':''}${p.alive?'':' out'}" style="color:${COL[p.ci].d}">${shield(p.ci)}<div><div class="nm" style="background:${COL[p.ci].c}">${esc(p.name)}${mine(i)&&MODE==='online'?' (te)':''}</div><div class="st"><span class="sc">${fmt(score(i))}</span><span class="tw" title="Bástyák">${[0,1,2].map(k=>`<i class="${k<p.tw?'':'x'}"></i>`).join('')}</span><span class="cn">${owned(i).length} megye${p.human?'':' · gép'}</span></div></div></div>`).join('');
+  $('#top').innerHTML=['menu','lobby','setup'].includes(V.t)?'':S.pl.map((p,i)=>[i,score(i)]).sort((a,b)=>b[1]-a[1]||a[0]-b[0]).map(([i])=>[S.pl[i],i]).map(([p,i])=>`<div class="pl${S.turn===i?' on':''}${p.alive?'':' out'}" style="color:${COL[p.ci].d}">${shield(p.ci)}<div><div class="nm" style="background:${COL[p.ci].c}">${esc(p.name)}${mine(i)&&MODE==='online'?' (te)':''}</div><div class="st"><span class="sc">${fmt(score(i))}</span><span class="tw" title="Bástyák">${[0,1,2].map(k=>`<i class="${k<p.tw?'':'x'}"></i>`).join('')}</span><span class="cn">${owned(i).length} megye${p.human?'':' · gép'}</span></div></div></div>`).join('');
   track();
   $('#phase').textContent=S.ph||'Megyeharc';$('#msg').textContent=S.msg||'';
   const act=V.t==='pick'&&mine(V.p);
