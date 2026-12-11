@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Megyeharc</title>
+<meta name="claude:search" content="Megyeharc is a Hungarian-language map quiz strategy game for three to five players, taking turns on one device or online in a shared room. Players claim the counties of the historical Kingdom of Hungary by winning estimate questions, then attack neighbouring counties in multiple-choice quiz duels and siege rival castles, which are placed at random. The board is a hand-drawn parchment map with rivers, mountains and coloured player banners. A territory conquest trivia game in the style of classic online map quiz games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700;800&family=Alegreya:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--wood:#3a2716;--wood2:#5a3c22;--paper:#f3e3bb;--paper2:#e8d09b;--land:#d9b67a;--ink:#3b2412;--line:#6b4320;--gold:#e0a937;--river:#5d9cb4;--ok:#4f8a2b;--bad:#a8322a}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--wood);color:var(--ink);font:16px/1.45 Alegreya,Georgia,serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:8px max(8px,env(safe-area-inset-left)) 8px;gap:8px;background:radial-gradient(circle at 50% 0,#4d341d,var(--wood) 70%)}
+#top{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px;max-width:1240px;width:100%;margin:0 auto}
+.pl{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;background:linear-gradient(#f6e8c4,#e6cf9c);border:2px solid #7a5428;border-radius:6px;padding:6px 8px 6px 6px;box-shadow:inset 0 0 0 2px #f8edd0,0 3px 0 #22160b;transition:transform .2s}
+.pl.on{transform:translateY(2px);box-shadow:inset 0 0 0 2px #f8edd0,0 0 0 3px var(--gold),0 0 18px #e0a93788}
+.pl.out{filter:grayscale(1);opacity:.6}
+.pl svg.av{width:clamp(38px,7vw,60px);height:auto;display:block}
+.pl .nm{font:800 clamp(14px,2vw,19px)/1.1 "Alegreya SC",Georgia,serif;color:#fff;padding:4px 10px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 0 #0006;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%)}
+.pl .st{display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap}
+.pl .sc{font:800 clamp(18px,2.6vw,26px)/1 "Alegreya SC",Georgia,serif}
+.pl .tw{display:flex;gap:2px}
+.pl .tw i{width:9px;height:12px;background:currentColor;clip-path:polygon(0 0,33% 0,33% 20%,66% 20%,66% 0,100% 0,100% 100%,0 100%)}
+.pl .tw i.x{opacity:.2}
+.pl .cn{font-size:13px;color:#6b4a2a}
+#mapw{position:relative;max-width:1240px;width:100%;margin:0 auto;border-radius:8px;overflow:hidden;border:3px solid #7a5428;box-shadow:0 0 0 2px #22160b,inset 0 0 40px #5a3c2255;background:var(--land)}
+#map{width:100%;height:100%;display:block}
+#mapw::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 60px 10px #5a3c2299;border-radius:6px}
+#ov{z-index:2}
+.rg{stroke:var(--line);stroke-width:1.6;stroke-linejoin:round;transition:fill .5s}
+.rg.can{cursor:pointer;stroke:#1d0f05;stroke-width:2.6;stroke-dasharray:6 4}
+.rg.can{animation:march 1s linear infinite}
+.rg.can:hover{stroke-width:3.6;fill-opacity:.8}
+@keyframes march{to{stroke-dashoffset:-20}}
+#turn{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:1;display:none;width:max-content;max-width:calc(100% - 24px);text-align:center;padding:8px 18px;border-radius:6px;color:#fff;font:800 clamp(16px,2.4vw,21px)/1.2 "Alegreya SC",Georgia,serif;border:3px solid #2c1a0b;box-shadow:0 4px 0 #2c1a0b,0 0 0 4px #e0a93799;text-shadow:0 1px 0 #0007;pointer-events:none}
+#turn small{display:block;font:600 15px Alegreya,Georgia,serif}
+#turn.show{display:block;animation:bob .9s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateX(-50%) translateY(4px)}}
+.card.spect{background:#d6d2ca;border-color:#7d776d;box-shadow:inset 0 0 0 3px #e6e2da,0 10px 30px #0008;color:#4a4640}
+.card.spect .opt{background:#e4e0d8;border-color:#9a958b;color:#4a4640}
+.card.spect .opt.ok{background:#cfdcb8;border-color:var(--ok)}
+.card.spect .cat{background:#6d685f}
+.spl{display:block;margin-bottom:8px;font-weight:700;color:#5d584f}
+.rg.hl{stroke:#1d0f05;stroke-width:3.6;stroke-dasharray:none}
+.lb{font:700 13.5px Alegreya,Georgia,serif;fill:#3b2412;paint-order:stroke;stroke:#f6e8c4cc;stroke-width:3px;text-anchor:middle;pointer-events:none}
+.vb{font:800 12px "Alegreya SC",Georgia,serif;text-anchor:middle;pointer-events:none}
+#bar{max-width:1240px;width:100%;margin:0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(#f6e8c4,#e6cf9c);border:2px solid #7a5428;border-radius:6px;padding:6px 10px;box-shadow:0 3px 0 #22160b}
+#phase{font:800 17px "Alegreya SC",Georgia,serif;background:var(--wood2);color:#f6e8c4;padding:4px 12px;border-radius:3px;white-space:nowrap}
+#msg{flex:1 1 220px;font-weight:600;padding:2px 8px;border-radius:4px}
+#msg.act{background:var(--gold);color:#2c1a0b}
+.btn{min-height:44px;padding:8px 18px;border-radius:5px;border:2px solid #5a3c22;background:linear-gradient(#f0c766,#d79a2b);color:#2c1a0b;font-weight:700;box-shadow:0 3px 0 #5a3c22}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #5a3c22}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px;background:linear-gradient(#f6e8c4,#e2c98f)}
+#ov{position:absolute;inset:0;display:none;place-items:center;padding:12px;background:#2a1a0c66;overflow:auto}
+#ov.show{display:grid}
+.card{width:min(620px,100%);background:var(--paper);border:3px solid #7a5428;border-radius:8px;padding:clamp(14px,3vw,24px);box-shadow:inset 0 0 0 3px #f8edd0,inset 0 0 50px #c9a46655,0 10px 30px #0008;position:relative}
+.card h2{font:800 clamp(24px,4vw,36px)/1.05 "Alegreya SC",Georgia,serif;margin:0 0 6px}
+.card h3{font:800 20px/1.1 "Alegreya SC",Georgia,serif;margin:0 0 6px}
+.cat{display:inline-block;font-weight:700;font-size:14px;background:var(--wood2);color:#f6e8c4;padding:2px 10px;border-radius:3px}
+.qt{font:700 clamp(18px,2.6vw,23px)/1.3 Alegreya,Georgia,serif;margin:10px 0 14px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opt{position:relative;min-height:52px;text-align:left;padding:8px 12px;border-radius:6px;border:2px solid #8a6434;background:linear-gradient(#fbf1d8,#ecd8a8);color:var(--ink);font-weight:600;font-size:17px}
+.opt:hover:not(:disabled){background:linear-gradient(#fff6de,#f2dfb0);border-color:#3b2412}
+.opt:disabled{cursor:default}
+.opt.ok{border-color:var(--ok);background:linear-gradient(#e4f0c9,#c6dc96);box-shadow:0 0 0 2px var(--ok)}
+.opt.no{opacity:.65}
+.opt .who{position:absolute;right:6px;top:-9px;display:flex;gap:3px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:700;color:#fff;padding:2px 8px;border-radius:12px;text-shadow:0 1px 0 #0005}
+.parts{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.parts .chip span{font-weight:400;opacity:.9}
+.timer{height:8px;border-radius:4px;background:#d9c08b;overflow:hidden;margin-top:12px}
+.timer i{display:block;height:100%;background:linear-gradient(90deg,#b8322a,#e0a937);transform-origin:left}
+.tip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.tip input{width:100%;min-height:48px;font:800 24px "Alegreya SC",Georgia,serif;text-align:center;border:2px solid #8a6434;border-radius:6px;background:#fffaf0;color:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
+.pad button{min-height:44px;border-radius:5px;border:2px solid #8a6434;background:linear-gradient(#fbf1d8,#ecd8a8);font-weight:800;font-size:18px;color:var(--ink)}
+.res{display:grid;gap:6px;margin-top:10px}
+.res .chip{justify-self:start}
+.res div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:#fbf1d8;border:1px solid #c8a76a;border-radius:6px;padding:6px 10px}
+.big{font:800 clamp(28px,5vw,42px)/1 "Alegreya SC",Georgia,serif;color:var(--bad)}
+.note{margin-top:12px;font-weight:600}
+.row{display:flex;gap:10px;justify-content:flex-end;align-items:center;margin-top:14px;flex-wrap:wrap}
+.seat{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,150px);gap:8px;align-items:center;margin:6px 0}
+.seat input,.seat select{min-height:44px;font:16px Alegreya,Georgia,serif;padding:6px 8px;border:2px solid #8a6434;border-radius:5px;background:#fffaf0;color:var(--ink)}
+.rules{margin:12px 0 0;padding-left:20px;font-size:15px}
+.rules li{margin:3px 0}
+.dot{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid #3b2412}
+@media(max-width:560px){.pl{grid-template-columns:1fr;text-align:center;padding:4px}.pl svg.av{margin:0 auto;width:34px}.pl .st{justify-content:center}.pl .cn{display:none}.opts{grid-template-columns:1fr}.seat{grid-template-columns:auto minmax(0,1fr)}.seat select{grid-column:1/-1}#phase{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.menu{display:grid;gap:10px}
+.fl{display:block;font-weight:700;margin-bottom:4px}
+.fi{width:100%;min-height:46px;font:600 17px Alegreya,Georgia,serif;padding:6px 10px;border:2px solid #8a6434;border-radius:6px;background:#fffaf0;color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+#net{font-size:14px;font-weight:700;color:#6b4a2a}
+#track{position:absolute;right:10px;bottom:10px;z-index:1;display:flex;align-items:center;gap:3px;max-width:calc(100% - 20px);overflow:hidden;background:linear-gradient(#f6e8c4,#e6cf9c);border:2px solid #7a5428;border-radius:6px;padding:6px 8px 14px;box-shadow:0 3px 0 #22160b;pointer-events:none}
+#track:empty{display:none}
+#track b{font:800 13px "Alegreya SC",Georgia,serif;margin-right:4px}
+#track i{position:relative;flex:none;width:11px;height:11px;transform:rotate(45deg);border:1.5px solid #2c1a0b;margin:2px}
+#track i.past{opacity:.35}
+#track i.now{width:15px;height:15px;box-shadow:0 0 0 2px #f6e8c4,0 0 0 4px #e0a937}
+#track i.now::after{content:'';position:absolute;left:12px;top:12px;border:5px solid transparent;border-bottom-color:#2c1a0b;border-right-color:#2c1a0b}
+#track i.dead{background-image:linear-gradient(90deg,transparent 42%,#2c1a0b 42% 58%,transparent 58%)!important}
+#track s{flex:none;width:1.5px;height:16px;background:#8a6434;margin:0 4px;text-decoration:none}
+@media(max-width:560px){#track{right:6px;bottom:6px;padding:4px 6px 12px}#track b{display:none}#track i{width:8px;height:8px;margin:1px}#track i.now{width:12px;height:12px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top"></header>
+  <main id="mapw">
+    <svg id="map" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A Magyar Királyság vármegyéinek térképe"></svg>
+    <div id="turn"></div>
+    <div id="track" aria-label="Menetsáv"></div>
+    <div id="ov"><div class="card" id="card"></div></div>
+  </main>
+  <footer id="bar"><span id="phase">Megyeharc</span><span id="msg">Készülődés…</span><span id="net"></span><button class="btn sm" id="newg" type="button">Főmenü</button></footer>
+</div>
+<script src="js/questions.js"></script>
+<script src="js/map.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COL=[{c:'#b3342b',l:'#e3988c',d:'#7a1f19'},{c:'#2e66ad',l:'#96b8e3',d:'#1b3f70'},{c:'#3d8b30',l:'#a6d08f',d:'#245a1b'},{c:'#c9930a',l:'#f2d77a',d:'#7d5a00'},{c:'#7b3fa0',l:'#c9a6e0',d:'#4c2366'}];
+const MINP=3,MAXP=5;
+const SKILL={easy:{mc:.45,rel:.32,yr:45},mid:{mc:.62,rel:.18,yr:20},hard:{mc:.8,rel:.08,yr:7}};
+const R={};MAP.regions.forEach(r=>R[r.id]=r);
+const NUDGE={pestpiliss:[22,30]};for(const k in NUDGE){R[k].x+=NUDGE[k][0];R[k].y+=NUDGE[k][1]}
+const IDS=MAP.regions.map(r=>r.id);
+const ABORT={};let cancels=new Set();
+const hold=ex=>new Promise((res,rej)=>{const c=()=>rej(ABORT);cancels.add(c);ex(v=>{cancels.delete(c);res(v)})});
+const sleep=ms=>hold(r=>setTimeout(r,ms));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const fmt=n=>n===null||n===undefined||!isFinite(n)?'–':Number(n).toLocaleString('hu-HU');
+const store={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* S = game state (shared), V = current screen (shared) */
+let S=null,V={t:'menu'};
+let MODE='local',ME='L',HOST=true,ROOM=null,G=null,hostPeer=null,myPeer=null,CODE='',offs=[],SEQ=0,lastSeq=0,QID=0;
+const pend=new Map();
+
+/* ---------- emblems ---------- */
+const EMB=[
+ '<circle cx="30" cy="30" r="8" fill="#f6e8c4"/>'+Array.from({length:8},(_,i)=>`<rect x="28.5" y="13" width="3" height="7" rx="1.5" fill="#f6e8c4" transform="rotate(${i*45} 30 30)"/>`).join(''),
+ '<path d="M34 16a14 14 0 1 0 0 28a11 11 0 1 1 0-28z" fill="#f6e8c4"/>',
+ '<path d="M30 14l4.4 9.6 10.4 1.2-7.8 7 2.2 10.3L30 36.8l-9.2 5.3 2.2-10.3-7.8-7 10.4-1.2z" fill="#f6e8c4"/>',
+ '<path d="M16 40l-2-18 9 8 7-12 7 12 9-8-2 18z" fill="#f6e8c4"/><rect x="16" y="42" width="28" height="4" fill="#f6e8c4"/>',
+ '<path d="M20 44V24h4v-6h4v6h4v-6h4v6h4v20z" fill="#f6e8c4"/><path d="M27 44v-7a3 3 0 0 1 6 0v7z" fill="#0006"/>'];
+const shield=ci=>`<svg class="av" viewBox="0 0 60 66" aria-hidden="true"><path d="M6 6h48v24c0 18-12 28-24 33C18 58 6 48 6 30z" fill="${COL[ci].c}" stroke="#3b2412" stroke-width="3"/><path d="M30 8v54C19 57 9 48 9 30V9z" fill="#0002"/><path d="M10 10h40" stroke="#fff6" stroke-width="2"/>${EMB[ci%5]}</svg>`;
+
+/* ---------- map ---------- */
+const svg=$('#map');
+function fit(){const W=MAP.w,H=MAP.h,cw=svg.clientWidth||W,ch=svg.clientHeight||H,a=cw/ch;let x=0,y=0,w=W,h=H;if(a>W/H){w=H*a;x=-(w-W)/2}else{h=W/a;y=-(h-H)/2}svg.setAttribute('viewBox',`${x} ${y} ${w} ${h}`)}
+const ro=new ResizeObserver(fit);ro.observe(svg);
+function drawMap(){
+  const W=MAP.w,H=MAP.h;fit();
+  const deco=MAP.deco.map(([x,y,t])=>`<use href="#d${t}" x="${x-14}" y="${y-14}" width="28" height="28"/>`).join('');
+  svg.innerHTML=`<defs>
+  <filter id="grain" filterUnits="userSpaceOnUse" x="-2500" y="-1800" width="6500" height="4600"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .1  0 0 0 -.6 .38"/></filter>
+  <linearGradient id="lake" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fc2cf"/><stop offset="1" stop-color="#5d9cb4"/></linearGradient>
+  <symbol id="dm" viewBox="0 0 28 28"><path d="M2 24L11 8l5 8 3-4 7 12z" fill="#c9a062"/><path d="M11 8l5 16H2z" fill="#a87a3e"/><path d="M19 12l7 12h-5z" fill="#a87a3e"/><path d="M9.2 11.2L11 8l1.8 3.2-1.8 1z" fill="#f3e3bb"/><path d="M2 24L11 8l5 8 3-4 7 12z" fill="none" stroke="#6b4320" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+  <symbol id="dt" viewBox="0 0 28 28"><rect x="12.6" y="17" width="2.8" height="8" fill="#6b4320"/><circle cx="14" cy="12" r="8" fill="#9b8a4a" stroke="#6b4320" stroke-width="1.2"/><path d="M14 4a8 8 0 0 0 0 16z" fill="#857437"/></symbol>
+  <symbol id="dp" viewBox="0 0 28 28"><rect x="12.8" y="20" width="2.4" height="6" fill="#6b4320"/><path d="M14 2l7 10h-3l5 9H5l5-9H7z" fill="#7e7a40" stroke="#5a3c22" stroke-width="1.1" stroke-linejoin="round"/><path d="M14 2v19H5l5-9H7z" fill="#0001"/></symbol>
+  <symbol id="df" viewBox="0 0 28 28"><use href="#dt" x="0" y="4" width="16" height="16"/><use href="#dp" x="12" y="0" width="16" height="16"/><use href="#dt" x="7" y="10" width="16" height="16"/></symbol>
+  </defs>
+  <rect x="-2500" y="-1800" width="6500" height="4600" fill="#d9b67a"/>
+  <path d="${MAP.sea}" fill="#a9c9c8" stroke="#5d8f9c" stroke-width="1.6" opacity=".85"/>
+  <path d="${MAP.borders}" fill="none" stroke="#9a6e3a" stroke-width="1.4" stroke-dasharray="7 4 2 4" opacity=".8"/>
+  <g opacity=".9">${deco}</g>
+  <path d="${MAP.hun}" fill="#000" opacity=".18" transform="translate(3 5)"/>
+  <g id="regs">${MAP.regions.map(r=>`<path class="rg" id="r-${r.id}" d="${r.d}"><title>${esc(r.name)}</title></path>`).join('')}</g>
+  <g pointer-events="none">${MAP.rivers.map(r=>`<path d="${r.d}" fill="none" stroke="#5d9cb4" stroke-width="${/Danube|Donau|Tisa/.test(r.n||'')?2.8:1.6}" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>`).join('')}
+  ${MAP.lakes.map(l=>`<path d="${l.d}" fill="url(#lake)" stroke="#3f7891" stroke-width="1"/>`).join('')}</g>
+  <path d="${MAP.inner}" fill="none" stroke="#3b2412" stroke-width="2" stroke-dasharray="8 4 2 4" opacity=".75" pointer-events="none"/>
+  <path d="${MAP.hun}" fill="none" stroke="#3b2412" stroke-width="3.2" stroke-linejoin="round" pointer-events="none"/>
+  <g pointer-events="none" transform="translate(${MAP.bp[0]} ${MAP.bp[1]})"><circle r="4.5" fill="#3b2412" stroke="#f6e8c4" stroke-width="1.5"/><text class="lb" y="-8" style="font-size:10.5px;font-style:italic">Budapest</text></g>
+  <g id="marks" pointer-events="none"></g>
+  <g transform="translate(62 70)" pointer-events="none" opacity=".85"><circle r="34" fill="#f3e3bb" stroke="#6b4320" stroke-width="2"/><circle r="27" fill="none" stroke="#6b4320" stroke-width="1" stroke-dasharray="2 3"/><path d="M0-30L6 0 0 30-6 0z" fill="#6b4320"/><path d="M0-30L6 0H-6z" fill="#b3342b"/><path d="M-30 0L0 5 30 0 0-5z" fill="#a87a3e"/><text y="-36" text-anchor="middle" font-family="Alegreya SC,Georgia,serif" font-weight="800" font-size="13" fill="#3b2412">É</text></g>
+  <g transform="translate(26 ${H-92})" pointer-events="none"><path d="M0 8h210l-8 34 8 34H0l8-34z" fill="#f3e3bb" stroke="#6b4320" stroke-width="2"/><text x="105" y="47" text-anchor="middle" font-family="Alegreya SC,Georgia,serif" font-weight="800" font-size="28" fill="#3b2412">Megyeharc</text><text x="105" y="66" text-anchor="middle" font-family="Alegreya,Georgia,serif" font-style="italic" font-size="13" fill="#6b4320">A Magyar Királyság vármegyéi</text></g>
+  <rect x="-2500" y="-1800" width="6500" height="4600" filter="url(#grain)" pointer-events="none"/>`;
+  svg.querySelector('#regs').addEventListener('click',e=>{
+    const p=e.target.closest('.rg');if(!p||V.t!=='pick'||!mine(V.p))return;
+    const id=p.id.slice(2);if(V.al.includes(id))send({k:'pick',p:V.p,id});
+  });
+}
+function castle(x,y,p,tw){
+  const c=COL[S.pl[p].ci];
+  const t=(dx,ok,y0)=>`<rect x="${dx-5}" y="${y0}" width="10" height="16" fill="${ok?c.c:'#9c8c70'}" stroke="#2c1a0b" stroke-width="1.3"/><path d="M${dx-5} ${y0}v-4h3v2h4v-2h3v4" fill="${ok?c.c:'#9c8c70'}" stroke="#2c1a0b" stroke-width="1.3"/>`;
+  return `<g transform="translate(${x} ${y+4})"><ellipse cx="0" cy="12" rx="22" ry="5" fill="#0003"/>${t(-13,tw>0,-14)}${t(13,tw>2,-14)}<rect x="-9" y="-6" width="18" height="17" fill="#e9d6a8" stroke="#2c1a0b" stroke-width="1.3"/>${t(0,tw>1,-22)}<path d="M-3 11v-6a3 3 0 0 1 6 0v6z" fill="#2c1a0b"/></g>`;
+}
+const isCap=id=>S.pl.some(p=>p.cap===id&&p.alive);
+const owned=p=>IDS.filter(id=>S.own[id]===p);
+const score=p=>owned(p).reduce((s,id)=>s+S.val[id],0)+S.pl[p].bonus;
+const mine=p=>!!(S&&S.pl[p]&&S.pl[p].human&&S.pl[p].dev===ME);
+const nameOf=p=>S.pl[p].name;
+function paint(){
+  for(const id of IDS){
+    const el=$('#r-'+id),o=S.own[id];
+    el.style.fill=o===undefined?'#f3e3bb':COL[S.pl[o].ci].l;
+    const can=V.t==='pick'&&V.al.includes(id);
+    el.classList.toggle('can',can);el.style.stroke=can?COL[S.pl[V.p].ci].d:'';
+    el.style.cursor=can&&mine(V.p)?'pointer':'default';
+    el.classList.toggle('hl',S.hl===id);
+  }
+  $('#marks').innerHTML=MAP.regions.map(r=>{
+    const o=S.own[r.id],small=r.a<6000;
+    const nm=`<text class="lb" x="${r.x}" y="${r.y-(o!==undefined&&isCap(r.id)?30:12)}" ${small?'style="font-size:11.5px"':''}>${esc(r.name)}</text>`;
+    if(o===undefined)return nm;
+    if(isCap(r.id))return nm+castle(r.x,r.y,o,S.pl[o].tw);
+    return nm+`<g transform="translate(${r.x} ${r.y+2})"><path d="M-17 -9h34v13l-17 7-17-7z" fill="${COL[S.pl[o].ci].c}" stroke="#2c1a0b" stroke-width="1.3"/><text class="vb" y="3" fill="#fff">${S.val[r.id]}</text></g>`;
+  }).join('');
+  $('#top').style.setProperty('--n',Math.max(3,S.pl.length));
+  $('#top').innerHTML=['menu','lobby','setup'].includes(V.t)?'':S.pl.map((p,i)=>`<div class="pl${S.turn===i?' on':''}${p.alive?'':' out'}" style="color:${COL[p.ci].d}">${shield(p.ci)}<div><div class="nm" style="background:${COL[p.ci].c}">${esc(p.name)}${mine(i)&&MODE==='online'?' (te)':''}</div><div class="st"><span class="sc">${fmt(score(i))}</span><span class="tw" title="Bástyák">${[0,1,2].map(k=>`<i class="${k<p.tw?'':'x'}"></i>`).join('')}</span><span class="cn">${owned(i).length} megye${p.human?'':' · gép'}</span></div></div></div>`).join('');
+  track();
+  $('#phase').textContent=S.ph||'Megyeharc';$('#msg').textContent=S.msg||'';
+  const act=V.t==='pick'&&mine(V.p);
+  $('#msg').classList.toggle('act',act);
+  const tb=$('#turn');
+  if(act){tb.style.background=COL[S.pl[V.p].ci].c;tb.innerHTML=`${esc(nameOf(V.p)==='Te'?'Te jössz!':nameOf(V.p)+', te jössz!')}<small>${esc(V.what||'Kattints egy kiemelt megyére a térképen.')}</small>`;tb.classList.add('show')}
+  else tb.classList.remove('show');
+}
+
+function track(){
+  const el=$('#track');
+  if(['menu','lobby','setup'].includes(V.t)||!S.step||!S.pl.length){el.innerHTML='';return}
+  const n=S.pl.length,expN=Math.ceil((IDS.length-n)/5);
+  const items=[];
+  for(let i=0;i<n;i++)items.push({p:i});
+  items.push(null);
+  for(let i=0;i<expN;i++)items.push({p:-1});
+  items.push(null);
+  for(let r=1;r<=S.rounds;r++)for(let k=0;k<n;k++)items.push({p:(k+r-1)%n});
+  const st=S.step;let cur;
+  if(st.k==='cap')cur=st.i;
+  else if(st.k==='exp')cur=n+Math.min(st.n-1,expN-1);
+  else if(st.k==='atk')cur=n+expN+(st.r-1)*n+Math.max(0,st.i-1);
+  else cur=Infinity;
+  let idx=0;
+  el.innerHTML='<b>Menet</b>'+items.map(it=>{
+    if(!it)return'<s></s>';
+    const j=idx++;
+    const c=it.p<0?'#f6e8c4':COL[S.pl[it.p].ci].c;
+    const dead=it.p>=0&&!S.pl[it.p].alive&&j>cur;
+    const cls=[j<cur?'past':'',j===cur?'now':'',dead?'dead':''].join(' ').trim();
+    return `<i class="${cls}" style="background-color:${c}" title="${it.p<0?'Terjeszkedés: becslős kérdés':esc(S.pl[it.p].name)}"></i>`;
+  }).join('');
+}
+/* ---------- overlay / screens ---------- */
+const ov=$('#ov'),card=$('#card');
+let cardKey='';
+const show=(h,key,gray)=>{card.innerHTML=h;cardKey=key||'';card.classList.toggle('spect',!!gray);ov.classList.add('show')};
+const hide=()=>{ov.classList.remove('show');card.innerHTML='';cardKey='';card.classList.remove('spect')};
+const chip=(p,extra='')=>`<span class="chip" style="background:${COL[S.pl[p].ci].c}">${esc(S.pl[p].name)}${extra}</span>`;
+const ends={};const myAns={};
+function render(){
+  if(!S)return;
+  paint();
+  const v=V;
+  if(v.t==='pick'||v.t==='idle'){hide();return}
+  if(v.t==='lobby'){if(MODE==='online')lobbyCard();return}
+  if(v.t==='pass'){
+    show(`<h3>${chip(v.p)} következik</h3><p>Add át a készüléket, és senki ne lessen! A kérdés a gomb megnyomása után jelenik meg.</p><div class="row"><button class="btn" id="nx" type="button">Mutasd a kérdést</button></div>`,'pass'+v.p+'-'+v.qid);
+    armNext(()=>send({k:'go',p:v.p}));return;
+  }
+  if(v.t==='mc'||v.t==='tip'){qCard(v);return}
+  if(v.t==='end'){endCard();return}
+  if(v.t==='gone'){show(`<h2>A házigazda kilépett</h2><p>A játék megszakadt. Indíthattok új szobát a főmenüből.</p><div class="row"><button class="btn" id="mm" type="button">Főmenü</button></div>`,'gone');card.querySelector('#mm').onclick=menu;return}
+}
+function armNext(fn){
+  const b=card.querySelector('#nx');if(!b)return;const t0=performance.now();
+  b.onclick=()=>{if(performance.now()-t0>400)fn()};
+  setTimeout(()=>{if(b.isConnected)b.focus({preventScroll:true})},450);
+}
+document.addEventListener('keydown',e=>{
+  if(e.repeat)return;
+  if(e.key==='Enter'){const b=card.querySelector('#nx');if(b&&ov.classList.contains('show')&&document.activeElement!==b&&document.activeElement?.id!=='tin'){e.preventDefault();b.click()}}
+  if(V.t==='mc'&&!V.rev&&/^[1-4]$/.test(e.key)){const b=card.querySelector(`.opt[data-k="${+e.key-1}"]`);if(b&&!b.disabled){e.preventDefault();b.click()}}
+});
+function answerer(v){
+  if(v.turn!==null&&v.turn!==undefined)return mine(v.turn)?v.turn:null;
+  return v.parts.find(p=>mine(p))??null;
+}
+function qCard(v){
+  const me=answerer(v);
+  const watching=!v.parts.some(p=>mine(p))&&S.pl.some(p=>p.human&&p.dev===ME);
+  const key=`${v.t}${v.qid}-${v.turn}-${v.rev?1:0}`;
+  const dk=`${v.qid}-${v.turn}`;
+  if(!ends[dk])ends[dk]=performance.now()+v.left*1000;
+  const answered=me!==null&&(v.done[me]||myAns[v.qid+'-'+me]!==undefined);
+  const statusChips=()=>`<div class="parts" id="pst">${v.parts.map(p=>chip(p,`<span>${v.rev?'':(v.done[p]?' · válaszolt':' · gondolkodik…')}</span>`)).join('')}</div>`;
+  if(key===cardKey){ // keep inputs, refresh status
+    const st=card.querySelector('#pst');if(st&&!v.rev)st.outerHTML=statusChips();
+    if(answered&&!v.rev){card.querySelectorAll('.opt,.pad button,#tok,#tdel,#tin').forEach(b=>b.disabled=true);const w=card.querySelector('#wait');if(w)w.hidden=false}
+    return;
+  }
+  const sp=watching?`<span class="spl">Nézőként követed: ${v.parts.map(p=>esc(nameOf(p))).join(' és ')} párbaját</span>`:'';
+  const head=`${sp}<span class="cat">${esc(v.cat)}${v.t==='tip'?' · becslés':''}</span> <b>${esc(v.title)}</b><div class="qt">${esc(v.q)}${v.unit?` <small>(${esc(v.unit)})</small>`:''}</div>`;
+  const nx=v.rev?(v.nx==='any'||(v.nx==='host'&&HOST)?`<div class="row"><button class="btn" id="nx" type="button">Tovább</button></div>`:`<p class="note">A következő lépés hamarosan indul…</p>`):'';
+  const waitNote=`<p class="note" id="wait" ${answered?'':'hidden'}>Válaszod rögzítve, várjuk a többieket…</p>`;
+  if(v.t==='mc'){
+    if(v.rev){
+      show(`${head}<div class="opts">${v.o.map((t,i)=>`<div class="opt ${i===v.rev.ok?'ok':'no'}">${esc(t)}<span class="who">${v.parts.filter(p=>v.rev.ans[p]===i).map(p=>`<span class="dot" style="background:${COL[S.pl[p].ci].c}" title="${esc(nameOf(p))}"></span>`).join('')}</span></div>`).join('')}</div><div class="parts">${v.parts.map(p=>chip(p,`<span>${v.rev.ans[p]<0?' · nem válaszolt':v.rev.ans[p]===v.rev.ok?' · helyes':' · téves'}</span>`)).join('')}</div>${nx}`,key,watching);
+      armNext(()=>send({k:'nx',p:-1}));return;
+    }
+    show(`${head}<div class="opts">${v.o.map((t,i)=>`<button class="opt" type="button" data-k="${i}" ${me===null||answered?'disabled':''}>${esc(t)}</button>`).join('')}</div><div class="timer"><i></i></div>${me!==null&&v.parts.filter(p=>mine(p)).length>1?`<p class="note" style="margin-bottom:0">${chip(me)} válaszol</p>`:''}${waitNote}${statusChips()}`,key,watching);
+    const t0=performance.now();
+    card.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(me===null)return;myAns[v.qid+'-'+me]=+b.dataset.k;b.style.boxShadow='0 0 0 3px '+COL[S.pl[me].ci].c;card.querySelectorAll('.opt').forEach(x=>x.disabled=true);card.querySelector('#wait').hidden=false;send({k:'mc',p:me,a:+b.dataset.k,t:(performance.now()-t0)/1000+(v.left-(ends[dk]-t0)/1000)})});
+  }else{
+    if(v.rev){
+      const a=v.rev.a;
+      show(`${head}<div>Helyes válasz: <span class="big">${fmt(a)}</span></div><div class="res">${v.rev.rank.map((r,i)=>`<div><b>${i+1}.</b>${chip(r.p)}<span>${fmt(r.v)} <small>(${r.v===null?'nincs tipp':'eltérés '+fmt(Math.abs(r.v-a))+', '+r.t.toFixed(1)+' mp'})</small></span></div>`).join('')}</div>${nx}`,key,watching);
+      armNext(()=>send({k:'nx',p:-1}));return;
+    }
+    const inputs=me===null?'':`<div class="tip"><input id="tin" inputmode="numeric" autocomplete="off" aria-label="Tipped" ${answered?'disabled':''}><button class="btn" id="tok" type="button" ${answered?'disabled':''}>Tippelek</button></div><div class="pad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button type="button" data-n="${n}" ${answered?'disabled':''}>${n}</button>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn sm" id="tdel" type="button" ${answered?'disabled':''}>Törlés</button></div>${v.parts.filter(p=>mine(p)).length>1?`<p class="note" style="margin:4px 0 0">${chip(me)} tippel</p>`:''}`;
+    show(`${head}${inputs}<div class="timer"><i></i></div>${waitNote}${statusChips()}`,key,watching);
+    if(me!==null&&!answered){
+      const inp=card.querySelector('#tin'),t0=performance.now();inp.focus();
+      const done=()=>{const n=parseInt(inp.value.replace(/\D/g,''),10);if(isNaN(n))return;myAns[v.qid+'-'+me]=n;card.querySelectorAll('.pad button,#tok,#tdel,#tin').forEach(b=>b.disabled=true);card.querySelector('#wait').hidden=false;send({k:'tip',p:me,a:n,t:(performance.now()-t0)/1000+(v.left-(ends[dk]-t0)/1000)})};
+      inp.oninput=()=>{inp.value=inp.value.replace(/\D/g,'').slice(0,7)};
+      inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();done()}};
+      card.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>{if(inp.value.length<7)inp.value+=b.dataset.n});
+      card.querySelector('#tdel').onclick=()=>{inp.value=inp.value.slice(0,-1)};
+      card.querySelector('#tok').onclick=done;
+    }
+  }
+  const i=card.querySelector('.timer i');
+  if(i){const rem=Math.max(0,(ends[dk]-performance.now())/1000),tot=v.left;i.style.transition='none';i.style.transform=`scaleX(${tot?rem/tot:0})`;requestAnimationFrame(()=>requestAnimationFrame(()=>{i.style.transition=`transform ${rem}s linear`;i.style.transform='scaleX(0)'}))}
+}
+function endCard(){
+  const rk=S.pl.map((p,i)=>i).sort((a,b)=>score(b)-score(a));
+  const wn=S.pl[rk[0]];
+  const can=MODE==='local'||HOST;
+  show(`<h2>${mine(rk[0])&&(MODE==='online'||wn.name==='Te')?'Győztél!':esc(wn.name)+' győzött!'}</h2><div class="res">${rk.map((p,i)=>`<div><b>${i+1}.</b>${chip(p)}<span class="sc"><b>${fmt(score(p))}</b> pont · ${owned(p).length} megye</span></div>`).join('')}</div><div class="row"><button class="btn sm" id="peek" type="button">Térkép megtekintése</button>${can?`<button class="btn" id="again" type="button">${MODE==='online'?'Vissza a váróterembe':'Új játék'}</button>`:'<span class="note">A házigazda indíthat új játékot.</span>'}</div>`,'end');
+  const a=card.querySelector('#again');if(a)a.onclick=()=>MODE==='online'?lobby():localSetup();
+  card.querySelector('#peek').onclick=()=>{ov.classList.remove('show');svg.addEventListener('click',()=>ov.classList.add('show'),{once:true})};
+}
+
+/* ---------- networking ---------- */
+function send(m){
+  if(MODE==='local'||HOST)onInput(m,ME);
+  else if(G)G.emit('in',m).catch(()=>{});
+}
+function onInput(m,dev){
+  if(!m||typeof m!=='object'||typeof m.k!=='string')return;
+  if(m.k==='nx'){if(dev!==ME)return;const f=pend.get('nx');if(f)f(m);return}
+  const p=+m.p;if(!S||!S.pl[p]||!S.pl[p].human||S.pl[p].dev!==dev)return;
+  const f=pend.get(m.k+':'+p);if(f)f(m);
+}
+const present=dev=>dev===ME||!G||G.peers().some(x=>x.peer===dev);
+function want(k,p,ms,fb){
+  return hold(res=>{
+    const key=k+':'+p;let to,iv;
+    const done=v=>{pend.delete(key);clearTimeout(to);clearInterval(iv);res(v)};
+    pend.set(key,done);
+    if(ms)to=setTimeout(()=>done(fb()),ms);
+    if(p>=0&&MODE==='online'&&S.pl[p].dev!==ME)iv=setInterval(()=>{if(!present(S.pl[p].dev))done(fb())},1500);
+  });
+}
+function pub(v){
+  if(v)V=v;
+  render();
+  if(MODE==='online'&&HOST&&G){const s={...S};delete s.used;G.emit('st',{S:s,V,seq:++SEQ}).catch(()=>{})}
+}
+async function initRoom(){
+  try{ROOM=await window.claude?.use?.('room')}catch(e){ROOM=null}
+  if(V.t==='menu')menu();
+}
+
+/* ---------- questions ---------- */
+function botMC(p,o){const ok=Math.random()<SKILL[S.pl[p].lv].mc;const right=o.findIndex(x=>x.ok);return{k:ok?right:pick([0,1,2,3].filter(i=>i!==right)),t:rnd(2.5,11)}}
+function botTip(p,q){
+  const s=SKILL[S.pl[p].lv],a=q[2];let g;
+  if(q[4])g=Math.round(a+gauss()*s.yr);
+  else{g=a*(1+gauss()*s.rel);const m=10**Math.max(0,Math.floor(Math.log10(Math.abs(a)||1))-1);g=Math.round(g/m)*m}
+  return{v:Math.max(0,g),t:rnd(3,14)};
+}
+function nextQ(kind){
+  const bank=kind==='mc'?MCQ:TIPQ;let u=S.used[kind];
+  if(u.length>=bank.length)u=S.used[kind]=[];
+  let i;do i=Math.floor(Math.random()*bank.length);while(u.includes(i));
+  u.push(i);return bank[i];
+}
+async function collect(base,humans,bots,ans,limit,kind,fb){
+  const qid=base.qid;
+  bots.forEach(b=>setTimeout(()=>{if(!base.over){base.done[b]=1;if(V===base)pub()}},Math.min(ans[b].t,limit-1)*1000));
+  if(MODE==='local'&&humans.length>1){
+    for(const h of humans){
+      pub({t:'pass',p:h,qid});await want('go',h,0);
+      base.turn=h;base.left=limit;pub(base);
+      const r=await want(kind,h,limit*1000+500,fb);ans[h]=r;base.done[h]=1;
+    }
+  }else if(humans.length){
+    base.turn=null;pub(base);
+    await Promise.all(humans.map(h=>want(kind,h,limit*1000+1500,fb).then(r=>{ans[h]=r;base.done[h]=1;pub()})));
+  }else{base.turn=null;base.left=6;pub(base);await sleep(6000)}
+  base.over=1;
+}
+async function reveal(v,humans){
+  v.nx=MODE==='local'?'any':'host';
+  pub(v);
+  const auto=MODE==='online'?(humans.length?9000:6000):(humans.length?0:4500);
+  await hold(res=>{let to;const done=()=>{pend.delete('nx');clearTimeout(to);res()};pend.set('nx',done);if(auto)to=setTimeout(done,auto)});
+}
+async function askMC(parts,title){
+  const q=nextQ('mc');
+  const opts=shuffle(q.slice(2).map((t,i)=>({t,ok:i===0})));
+  const ans={};
+  const bots=parts.filter(p=>!S.pl[p].human),humans=parts.filter(p=>S.pl[p].human);
+  bots.forEach(p=>ans[p]=botMC(p,opts));
+  const base={t:'mc',qid:++QID,cat:q[0],q:q[1],title,o:opts.map(o=>o.t),parts,done:{},left:30,turn:null};
+  V=base;
+  await collect(base,humans,bots,ans,30,'mc',()=>({a:-1,t:30}));
+  humans.forEach(h=>{const a=ans[h];ans[h]={k:a&&a.a>=0&&a.a<4?a.a:-1}});
+  const ok=opts.findIndex(o=>o.ok);
+  const right=parts.filter(p=>ans[p].k===ok);
+  await reveal({...base,rev:{ok,ans:Object.fromEntries(parts.map(p=>[p,ans[p].k]))}},humans);
+  return right;
+}
+async function askTip(parts,title){
+  const q=nextQ('tip');const ans={};
+  const bots=parts.filter(p=>!S.pl[p].human),humans=parts.filter(p=>S.pl[p].human);
+  bots.forEach(p=>ans[p]=botTip(p,q));
+  const base={t:'tip',qid:++QID,cat:q[0],q:q[1],unit:q[3],title,parts,done:{},left:40,turn:null};
+  V=base;
+  await collect(base,humans,bots,ans,40,'tip',()=>({a:null,t:40}));
+  humans.forEach(h=>{const a=ans[h];const n=a&&Number.isFinite(+a.a)&&a.a!==null?Math.max(0,Math.round(+a.a)):null;ans[h]={v:n,t:Math.min(40,Math.max(0,+a.t||40))}});
+  const a=q[2];
+  const rank=parts.slice().sort((x,y)=>{const dx=ans[x].v===null?Infinity:Math.abs(ans[x].v-a),dy=ans[y].v===null?Infinity:Math.abs(ans[y].v-a);return dx-dy||ans[x].t-ans[y].t});
+  await reveal({...base,rev:{a,rank:rank.map(p=>({p,v:ans[p].v,t:ans[p].t}))}},humans);
+  return rank;
+}
+
+/* ---------- region picking ---------- */
+function dist(from){const d={};let f=[...from];f.forEach(x=>d[x]=0);while(f.length){const n=[];for(const x of f)for(const y of R[x].nb)if(d[y]===undefined){d[y]=d[x]+1;n.push(y)}f=n}return d}
+async function pickRegion(p,allowed,bot,what){
+  pub({t:'pick',p,al:allowed,what});
+  let id;
+  if(S.pl[p].human){
+    const remote=S.pl[p].dev!==ME;
+    do{id=(await want('pick',p,remote?60000:0,()=>({id:bot()}))).id}while(!allowed.includes(id));
+  }else{await sleep(900);id=bot()}
+  pub({t:'idle'});
+  return id;
+}
+async function flash(id){S.hl=id;pub();await sleep(600);S.hl=null;pub()}
+const say=(ph,m)=>{if(ph)S.ph=ph;S.msg=m;pub()};
+
+/* ---------- game steps ---------- */
+const alive=()=>S.pl.map((p,i)=>i).filter(i=>S.pl[i].alive);
+const free=()=>IDS.filter(id=>S.own[id]===undefined);
+function frontier(p){const mine=owned(p),f=free().filter(id=>R[id].nb.some(n=>mine.includes(n)));return f.length?f:free()}
+const STEPS={
+ async cap(){
+  // every castle is placed at random, none next to another
+  S.turn=null;say('Várépítés','A várak helyét a sors jelöli ki…');await sleep(900);
+  for(let p=0;p<S.pl.length;p++){
+    const caps=S.pl.filter(x=>x.cap).map(x=>x.cap);
+    const bad=new Set(caps.flatMap(c=>[c,...R[c].nb]));
+    let ok=free().filter(id=>!bad.has(id));if(!ok.length)ok=free();
+    const id=pick(ok);S.turn=p;
+    S.own[id]=p;S.val[id]=1000;S.pl[p].cap=id;
+    say(null,`${nameOf(p)} vára: ${R[id].name}.`);await flash(id);await sleep(500);
+  }
+  S.step={k:'exp',n:1};
+ },
+ async exp(){
+  if(!free().length){S.step={k:'atk',r:1,i:0};return}
+  S.turn=null;
+  say(`Terjeszkedés ${S.step.n}.`,'Becslős kérdés: aki a legközelebb tippel, három megyét foglal, a második kettőt.');
+  const rank=await askTip(alive(),'Terjeszkedés');
+  const quota=[3,2];
+  for(let k=0;k<quota.length&&k<rank.length;k++){
+    for(let j=0;j<quota[k]&&free().length;j++){
+      const p=rank[k];S.turn=p;
+      say(null,`${nameOf(p)} foglal${quota[k]>1?` (${j+1}/${quota[k]})`:''} egy szabad megyét.`);
+      const ok=frontier(p);
+      const id=await pickRegion(p,ok,()=>ok.slice().sort((a,b)=>R[b].nb.filter(n=>S.own[n]===undefined).length-R[a].nb.filter(n=>S.own[n]===undefined).length+rnd(-1.5,1.5))[0],'Foglalj el egy szabad, kiemelt megyét.');
+      S.own[id]=p;S.val[id]=200;await flash(id);
+    }
+  }
+  S.step={k:'exp',n:S.step.n+1};
+ },
+ async atk(){
+  const {r,i}=S.step;
+  if(alive().length<2||r>S.rounds){S.step={k:'end'};return}
+  const n=S.pl.length,order=Array.from({length:n},(_,k)=>(k+r-1)%n);
+  if(i>=order.length){S.step={k:'atk',r:r+1,i:0};return}
+  const a=order[i];
+  S.step={k:'atk',r,i:i+1};
+  if(!S.pl[a].alive)return;
+  S.turn=a;
+  const mineR=owned(a);
+  let tg=IDS.filter(id=>S.own[id]!==undefined&&S.own[id]!==a&&R[id].nb.some(x=>mineR.includes(x)));
+  if(!tg.length)tg=IDS.filter(id=>S.own[id]!==undefined&&S.own[id]!==a);
+  say(`Ostrom ${r}/${S.rounds}`,`${nameOf(a)} támad egy szomszédos ellenséges megyét.`);
+  const id=await pickRegion(a,tg,()=>{const caps=tg.filter(isCap);if(caps.length&&Math.random()<.35)return pick(caps);const nc=tg.filter(x=>!isCap(x));return pick(nc.length?nc:tg)},'Válaszd ki, melyik ellenséges megyét támadod.');
+  const d=S.own[id];
+  await flash(id);
+  say(null,`${nameOf(a)} megtámadja ${nameOf(d)} megyéjét: ${R[id].name}.`);
+  const cap=isCap(id);
+  for(let wave=1;;wave++){
+  const right=await askMC([a,d],cap?`${R[id].name} vára · ${wave}. roham (${S.pl[d].tw} bástya áll)`:`${R[id].name} ostroma`);
+  let win;
+  if(right.includes(a)&&!right.includes(d))win=a;
+  else if(right.includes(d)&&!right.includes(a))win=d;
+  else if(!right.length)win=null;
+  else{const rk=await askTip([a,d],'Döntő becslés');win=rk[0]}
+  let txt,again=false;
+  if(win===a){
+    if(cap){
+      S.pl[d].tw--;
+      if(S.pl[d].tw<=0){owned(d).forEach(x=>S.own[x]=a);S.pl[d].alive=false;S.pl[a].bonus+=S.pl[d].bonus;S.pl[d].bonus=0;txt=`${nameOf(a)} bevette ${nameOf(d)} fővárát! A teljes birodalma az övé.`}
+      else{again=true;txt=`${nameOf(a)} ledöntött egy bástyát ${R[id].name} várán! Hátralévő bástyák: ${S.pl[d].tw}. Az ostrom folytatódik a következő bástyával.`}
+    }else{S.own[id]=a;S.val[id]+=100;txt=`${nameOf(a)} elfoglalta: ${R[id].name}. A megye értéke nő: ${S.val[id]} pont.`}
+  }else if(win===d){S.pl[d].bonus+=100;txt=`${nameOf(d)} megvédte ${cap?'a várát':R[id].name+' megyét'}, +100 pont.`}
+  else txt=`Mindketten tévedtek, ${R[id].name} marad ${nameOf(d)} kezén.`;
+  pub({t:'idle'});say(null,txt);await flash(id);await sleep(again?1800:1400);
+  if(!again)break;
+  }
+ }
+};
+async function run(){
+  try{
+    while(S.step.k!=='end'){await STEPS[S.step.k]()}
+    S.turn=null;S.ph='Vége';S.msg='A csata véget ért.';pub({t:'end'});
+  }catch(e){if(e!==ABORT)throw e}
+}
+function reset(){cancels.forEach(c=>c());cancels=new Set();pend.clear()}
+function newState(pl){return{pl,own:{},val:{},used:{mc:[],tip:[]},step:{k:'cap',i:0},turn:null,rounds:6,ph:'Várépítés',msg:'',hl:null}}
+
+/* ---------- menus ---------- */
+const blank=(vt='menu')=>{S=newState([0,1,2].map(i=>({name:'',human:false,lv:'mid',ci:i,cap:null,tw:3,bonus:0,alive:true,dev:''})));S.ph='Megyeharc';S.msg='';V={t:vt};paint()};
+function leaveRoom(){offs.forEach(f=>{try{f()}catch(e){}});offs=[];if(G){G.leave().catch(()=>{});G=null}MODE='local';ME='L';HOST=true;hostPeer=null;$('#net').textContent=''}
+function menu(){
+  reset();leaveRoom();blank();
+  const can=!!ROOM;
+  show(`<h2>Megyeharc</h2><p style="margin:0 0 12px">Foglald el a történelmi Magyar Királyság 71 vármegyéjét tudással! Becslős kérdésekkel terjeszkedsz, feleletválasztós párbajokkal ostromolsz.</p>
+  <div class="menu"><button class="btn" id="m-local" type="button">Játék ezen a készüléken</button><button class="btn" id="m-online" type="button" ${can?'':'disabled'}>Online játék barátokkal</button></div>
+  ${can?'':!window.claude?'<p class="note">Az online játék ebben a változatban még nem érhető el: ehhez egy valós idejű szerver kell. Egy készüléken 3–5 fővel lehet játszani.</p>':'<p class="note">Az online játék csak akkor érhető el, ha a játék készítője név szerint meghívott (Megosztás menü, nem a nyilvános link), és a meghívóból, bejelentkezve nyitod meg. Betöltés után a gomb pár másodperc múlva válhat elérhetővé.</p>'}
+  ${RULES}`,'menu');
+  card.querySelector('#m-local').onclick=localSetup;
+  card.querySelector('#m-online').onclick=onlineMenu;
+}
+const RULES=`<ol class="rules"><li><b>Várépítés:</b> mindenki kap egy véletlenszerűen kijelölt fővárat (1000 pont, 3 bástya).</li><li><b>Terjeszkedés:</b> becslős kérdések. A legjobb tipp 3 szabad megyét ér, a második 2-t (200 pont/megye).</li><li><b>Ostrom:</b> 6 kör, körönként mindenki megtámad egy szomszédos ellenséges megyét. Feleletválasztós párbaj; ha mindketten jól felelnek, becslés dönt. Foglalás után a megye 100 ponttal többet ér, sikeres védekezés +100 pont.</li><li><b>Várostrom:</b> a várnak 3 bástyája van. Minden megnyert roham után a támadó azonnal jöhet a következő bástyára, egészen addig, amíg nem veszít. Ha mindhárom bástya ledől, a vesztes teljes birodalma a támadóé lesz.</li></ol>`;
+function localSetup(){
+  reset();leaveRoom();blank('setup');
+  const DEF=['Első játékos','Második játékos','Harmadik játékos','',''];
+  let seats=store.get('megyeharc-names5');if(!Array.isArray(seats)||seats.length!==MAXP)seats=DEF;
+  show(`<h2>Játék egy készüléken</h2><p style="margin:0">${MINP}–${MAXP} játékos, felváltva ugyanazon a készüléken. A 4. és 5. hely üresen hagyható.</p>
+  ${seats.map((s,i)=>`<div class="seat">${shield(i).replace('class="av"','class="av" width="36"')}<input id="sn${i}" maxlength="16" value="${esc(s)}" placeholder="${i<MINP?`${i+1}. játékos neve`:'Üres hely (nem játszik)'}" aria-label="${i+1}. játékos neve"><span></span></div>`).join('')}
+  <p class="note" id="lerr" hidden>Legalább ${MINP} játékos neve kell.</p>
+  <div class="row"><button class="btn sm" id="back" type="button">Vissza</button><button class="btn" id="go" type="button">Indulhat a csata</button></div>`,'local');
+  card.querySelector('#back').onclick=menu;
+  card.querySelector('#go').onclick=()=>{
+    const names=Array.from({length:MAXP},(_,i)=>card.querySelector('#sn'+i).value.trim().slice(0,16));
+    const act=names.map((name,ci)=>({name,ci})).filter(c=>c.name);
+    if(act.length<MINP){card.querySelector('#lerr').hidden=false;return}
+    store.set('megyeharc-names5',names);
+    S=newState(act.map(c=>({name:c.name,human:true,lv:'mid',ci:c.ci,cap:null,tw:3,bonus:0,alive:true,dev:'L'})));
+    MODE='local';ME='L';HOST=true;V={t:'idle'};hide();pub();run();
+  };
+}
+function code4(){const A='ABCDEFGHJKLMNPRSTUVWXYZ23456789';return Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join('')}
+function onlineMenu(){
+  const nm=store.get('megyeharc-name')||'';
+  const h=(location.hash||'').replace('#','');
+  const pre=/^mh-[a-z0-9]{4}$/.test(h)?h.slice(3).toUpperCase():'';
+  show(`<h2>Online játék</h2><p style="margin:0 0 10px">Hozz létre egy szobát, és küldd el a szobakódot a barátaidnak. Ők a saját gépükön ugyanezt a játékot nyitják meg, és a kóddal csatlakoznak.</p>
+  <label class="fl" for="on-name">A neved</label><input class="fi" id="on-name" maxlength="16" value="${esc(nm)}" autocomplete="nickname">
+  <div class="menu" style="margin-top:12px"><button class="btn" id="on-new" type="button">Új szoba létrehozása</button></div>
+  <label class="fl" for="on-code" style="margin-top:14px">Vagy csatlakozz egy szobához a kódjával</label>
+  <div class="tip"><input class="fi" id="on-code" maxlength="4" value="${esc(pre)}" placeholder="pl. K7QM" autocomplete="off" style="text-transform:uppercase"><button class="btn" id="on-join" type="button">Csatlakozás</button></div>
+  <p class="note" id="on-err" hidden></p>
+  <div class="row"><button class="btn sm" id="back" type="button">Vissza</button></div>`,'online');
+  const nameV=()=>(card.querySelector('#on-name').value.trim()||'Vendég').slice(0,16);
+  const err=t=>{const e=card.querySelector('#on-err');e.textContent=t;e.hidden=false};
+  card.querySelector('#back').onclick=menu;
+  card.querySelector('#on-new').onclick=()=>{store.set('megyeharc-name',nameV());enter(code4(),true,nameV()).catch(()=>err('Nem sikerült kapcsolódni. Próbáld újra pár másodperc múlva.'))};
+  card.querySelector('#on-join').onclick=()=>{const c=card.querySelector('#on-code').value.trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(c))return err('A szobakód 4 karakter.');store.set('megyeharc-name',nameV());enter(c,false,nameV()).catch(()=>err('Nem sikerült kapcsolódni. Próbáld újra pár másodperc múlva.'))};
+}
+async function enter(code,host,nm){
+  reset();leaveRoom();
+  CODE=code;MODE='online';HOST=host;
+  show(`<h3>Kapcsolódás a(z) ${esc(code)} szobához…</h3>`,'conn');
+  G=await ROOM.join('mh-'+code.toLowerCase());
+  try{history.replaceState(null,'','#mh-'+code.toLowerCase())}catch(e){}
+  await G.presence({nm,host,at:Date.now()});
+  offs.push(G.onPeers(ch=>{
+    const me=ch.peers.find(x=>x.sameTab);if(me){myPeer=me.peer;if(HOST)ME=myPeer}
+    if(!HOST){
+      const h=ch.peers.find(x=>!x.isMe&&x.presence&&x.presence.host===true);
+      if(h)hostPeer=h.peer;
+      if(hostPeer&&ch.left.some(x=>x.peer===hostPeer)&&V.t!=='lobby'&&S&&S.step&&S.step.k!=='end'){V={t:'gone'};render()}
+    }else if(ch.joined.length&&S&&V.t!=='lobby')pub();
+    if(V.t==='lobby')lobbyCard();
+    netStat();
+  }));
+  offs.push(G.onConnection(netStat));
+  if(HOST){
+    offs.push(G.on('in',m=>{if(!m.isMe)onInput(m.data,m.peer)}));
+    lobby();
+  }else{
+    ME='?';
+    offs.push(G.on('st',m=>{
+      if(m.isMe||!m.data||!m.data.S||!m.data.V)return;
+      if(hostPeer&&m.peer!==hostPeer)return;
+      if(!hostPeer)hostPeer=m.peer;
+      ME=myPeer||ME;
+      S=m.data.S;V=m.data.V;render();
+    }));
+    blank('lobby');render();
+  }
+}
+function netStat(){if(!G)return;$('#net').textContent=`Szoba: ${CODE}${G.connected()?'':' · kapcsolódás…'}`}
+function roster(){
+  if(!G)return[];
+  return G.peers().filter(x=>x.kind==='viewer'&&x.presence&&typeof x.presence.nm==='string').map(x=>({peer:x.peer,nm:String(x.presence.nm).slice(0,16),host:x.presence.host===true,at:+x.presence.at||0,me:x.sameTab})).sort((a,b)=>(b.host-a.host)||(a.at-b.at));
+}
+function lobby(){reset();blank('lobby');S.ph='Váróterem';S.msg='Várjuk a játékosokat.';pub()}
+function lobbyCard(){
+  const rs=roster();
+  const players=rs.slice(0,MAXP),extra=rs.slice(MAXP);
+  const empty=Math.max(0,MINP-players.length);
+  const rows=players.map((r,i)=>`<div class="seat">${shield(i).replace('class="av"','class="av" width="36"')}<span><b>${esc(r.nm)}</b>${r.me?' (te)':''}${r.host?' · házigazda':''}</span><span></span></div>`).join('')
+   +Array.from({length:empty},(_,k)=>`<div class="seat">${shield(players.length+k).replace('class="av"','class="av" width="36"')}<span style="opacity:.7">Üres hely, még várunk egy játékosra</span><span></span></div>`).join('');
+  const shareUrl=location.href.split('#')[0]+'#mh-'+CODE.toLowerCase();
+  show(`<h2>Szoba: ${esc(CODE)}</h2><p style="margin:0">Küldd el ezt a kódot a barátaidnak. Nyissák meg ugyanezt a játékot, válasszák az <b>Online játék</b> gombot, és írják be a kódot. ${MINP}–${MAXP} játékos játszhat, gépi ellenfél nincs.</p>
+  <div class="row" style="justify-content:flex-start"><button class="btn sm" id="cp" type="button">Kód másolása</button><span class="note" id="cpok" hidden>Kimásolva</span></div>
+  ${rows}${extra.length?`<p class="note">Nézők: ${extra.map(r=>esc(r.nm)).join(', ')}</p>`:''}
+  ${HOST?`<div class="row"><button class="btn sm" id="back" type="button">Kilépés</button><button class="btn" id="start" type="button" ${rs.length<MINP?'disabled':''}>${rs.length<MINP?`Még ${MINP-rs.length} játékos kell`:`Indulhat a csata (${Math.min(rs.length,MAXP)} fő)`}</button></div>`:`<p class="note">Várjuk, hogy a házigazda elindítsa a játékot…</p><div class="row"><button class="btn sm" id="back" type="button">Kilépés</button></div>`}`,'lobby');
+  card.querySelector('#cp').onclick=()=>{navigator.clipboard?.writeText(`Megyeharc szobakód: ${CODE}`).then(()=>{card.querySelector('#cpok').hidden=false}).catch(()=>{})};
+  card.querySelector('#back').onclick=menu;
+  const st=card.querySelector('#start');
+  if(st)st.onclick=()=>{
+    const rs2=roster().slice(0,MAXP);
+    const pl=rs2.map((r,i)=>({name:r.nm,human:true,lv:'mid',dev:r.peer,ci:i,cap:null,tw:3,bonus:0,alive:true}));
+    if(pl.length<MINP)return;
+    reset();S=newState(pl);V={t:'idle'};hide();pub();run();
+  };
+}
+$('#newg').onclick=e=>{const b=e.currentTarget;if(V.t==='menu')return;const busy=S&&S.step&&S.step.k!=='end'&&!['lobby','gone'].includes(V.t);if(!busy||b.dataset.c){delete b.dataset.c;b.textContent='Főmenü';menu()}else{b.dataset.c=1;b.textContent='Biztos? Kattints újra';setTimeout(()=>{delete b.dataset.c;b.textContent='Főmenü'},3000)}};
+
+drawMap();
+window.claude?.hot?.snapshot?.(()=>MODE==='local'&&S&&S.step&&S.step.k!=='end'&&V.t!=='menu'?S:null);
+function start(data){
+  if(data&&data.step&&data.pl&&data.step.k!=='end'&&data.pl.every(p=>p.dev==='L')){S=data;MODE='local';V={t:'idle'};pub();run()}
+  else menu();
+  initRoom();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
