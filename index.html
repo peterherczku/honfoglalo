@@ -119,10 +119,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     <div id="track" aria-label="Menetsáv"></div>
     <div id="ov"><div class="card" id="card"></div></div>
   </main>
-  <footer id="bar"><span id="phase">Megyeharc</span><span id="msg">Készülődés…</span><span id="net"></span><button class="btn sm" id="newg" type="button">Főmenü</button></footer>
+  <footer id="bar"><span id="phase">Megyeharc</span><span id="msg">Készülődés…</span><span id="net"></span><button class="btn sm" id="snd" type="button" aria-label="Hang ki/be" title="Hang ki/be">🔊</button><button class="btn sm" id="newg" type="button">Főmenü</button></footer>
 </div>
 <script src="js/questions.js"></script>
 <script src="js/map.js"></script>
+<script src="js/sfx.js"></script>
 <script src="js/config.js"></script>
 <script src="js/room-supabase.js"></script>
 <script>
@@ -263,9 +264,48 @@ const show=(h,key,gray)=>{card.innerHTML=h;cardKey=key||'';card.classList.toggle
 const hide=()=>{ov.classList.remove('show');card.innerHTML='';cardKey='';card.classList.remove('spect')};
 const chip=(p,extra='')=>`<span class="chip" style="background:${COL[S.pl[p].ci].c}">${esc(S.pl[p].name)}${extra}</span>`;
 const ends={};const myAns={};
+/* ---------- sounds: compare each redraw with the previous one ---------- */
+let SND=null,lastPickP=null,tickKey='',lastTick=0;
+const viewKey=v=>v.t+'|'+(v.qid??'')+'|'+(v.turn??'')+'|'+(v.rev?1:0)+'|'+(v.t==='pick'?v.p+'|'+S.msg:'');
+function soundHook(){
+  if(!window.SFX||!S||!S.pl)return;
+  const now={own:{...S.own},tw:S.pl.map(p=>p.tw),alive:S.pl.map(p=>p.alive),bonus:S.pl.map(p=>p.bonus),vk:viewKey(V)};
+  const prev=SND;SND=now;
+  if(!prev||['menu','lobby','setup','conn'].includes(V.t)||prev.tw.length!==now.tw.length)return;
+  let claim=0,conq=0;
+  for(const id in now.own){if(prev.own[id]===undefined)claim++;else if(prev.own[id]!==now.own[id])conq++}
+  if(now.alive.some((a,i)=>prev.alive[i]&&!a))SFX.play('castle');
+  else if(now.tw.some((t,i)=>t<prev.tw[i]))SFX.play('tower');
+  else if(conq)SFX.play('conquer');
+  else if(claim)SFX.play(S.step&&S.step.k==='cap'?'build':'claim');
+  else if(now.bonus.some((b,i)=>b>prev.bonus[i]))SFX.play('defend');
+  if(now.vk===prev.vk)return;
+  const v=V;
+  if(v.t==='pick'){if(v.p!==lastPickP){lastPickP=v.p;SFX.play('turn',mine(v.p))}}
+  else if((v.t==='mc'||v.t==='tip')&&!v.rev){lastPickP=null;SFX.play(v.t==='mc'&&v.parts.length===2?'duel':'question')}
+  else if(v.t==='pass'){lastPickP=null;SFX.play('turn',true)}
+  else if(v.rev){
+    const my=v.parts.filter(p=>mine(p));
+    let good=null;
+    if(my.length===1){const p=my[0];good=v.t==='mc'?v.rev.ans[p]===v.rev.ok:v.rev.rank[0]&&v.rev.rank[0].p===p}
+    SFX.play(good===null?'reveal':good?'right':'wrong');
+  }
+  else if(v.t==='end'){const w=S.pl.map((p,i)=>i).sort((a,b)=>score(b)-score(a))[0];SFX.play(MODE==='local'||mine(w)?'win':'end')}
+}
+setInterval(()=>{ // ticking in the last 5 seconds while your answer is still missing
+  if(!window.SFX||!S||!(V.t==='mc'||V.t==='tip')||V.rev)return;
+  const me=answerer(V);if(me===null||(V.done&&V.done[me])||myAns[V.qid+'-'+me]!==undefined)return;
+  const dk=`${V.qid}-${V.turn}`;if(!ends[dk])return;
+  if(tickKey!==dk){tickKey=dk;lastTick=0}
+  const rem=(ends[dk]-performance.now())/1000,s=Math.ceil(rem);
+  if(rem>0&&s<=5&&s!==lastTick){lastTick=s;SFX.play('tick')}
+},150);
+document.addEventListener('click',e=>{if(window.SFX&&e.target.closest&&e.target.closest('.btn:not(#snd),.opt,.pad button'))SFX.play('click')},true);
+{const b=$('#snd');const upd=()=>{b.textContent=SFX.on?'🔊':'🔇';b.setAttribute('aria-pressed',SFX.on?'false':'true')};if(window.SFX){upd();b.onclick=()=>{SFX.toggle();upd()}}else b.hidden=true}
 function render(){
   if(!S)return;
   paint();
+  soundHook();
   const v=V;
   if(v.t==='pick'||v.t==='idle'){hide();return}
   if(v.t==='lobby'){if(MODE==='online')lobbyCard();return}
