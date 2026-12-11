@@ -123,6 +123,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </div>
 <script src="js/questions.js"></script>
 <script src="js/map.js"></script>
+<script src="js/room-p2p.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -372,6 +373,7 @@ function pub(v){
 }
 async function initRoom(){
   try{ROOM=await window.claude?.use?.('room')}catch(e){ROOM=null}
+  if(!ROOM&&!window.claude&&window.MegyeharcP2P){try{await MegyeharcP2P.load();ROOM=MegyeharcP2P.room()}catch(e){ROOM=null}}
   if(V.t==='menu')menu();
 }
 
@@ -545,7 +547,7 @@ function menu(){
   const can=!!ROOM;
   show(`<h2>Megyeharc</h2><p style="margin:0 0 12px">Foglald el a történelmi Magyar Királyság 71 vármegyéjét tudással! Becslős kérdésekkel terjeszkedsz, feleletválasztós párbajokkal ostromolsz.</p>
   <div class="menu"><button class="btn" id="m-local" type="button">Játék ezen a készüléken</button><button class="btn" id="m-online" type="button" ${can?'':'disabled'}>Online játék barátokkal</button></div>
-  ${can?'':!window.claude?'<p class="note">Az online játék ebben a változatban még nem érhető el: ehhez egy valós idejű szerver kell. Egy készüléken 3–5 fővel lehet játszani.</p>':'<p class="note">Az online játék csak akkor érhető el, ha a játék készítője név szerint meghívott (Megosztás menü, nem a nyilvános link), és a meghívóból, bejelentkezve nyitod meg. Betöltés után a gomb pár másodperc múlva válhat elérhetővé.</p>'}
+  ${can?'':!window.claude?'<p class="note">Az online játékhoz szükséges hálózati modul nem töltődött be. Ellenőrizd az internetkapcsolatot, majd frissítsd az oldalt. Egy készüléken addig is 3–5 fővel lehet játszani.</p>':'<p class="note">Az online játék csak akkor érhető el, ha a játék készítője név szerint meghívott (Megosztás menü, nem a nyilvános link), és a meghívóból, bejelentkezve nyitod meg. Betöltés után a gomb pár másodperc múlva válhat elérhetővé.</p>'}
   ${RULES}`,'menu');
   card.querySelector('#m-local').onclick=localSetup;
   card.querySelector('#m-online').onclick=onlineMenu;
@@ -584,14 +586,15 @@ function onlineMenu(){
   const nameV=()=>(card.querySelector('#on-name').value.trim()||'Vendég').slice(0,16);
   const err=t=>{const e=card.querySelector('#on-err');e.textContent=t;e.hidden=false};
   card.querySelector('#back').onclick=menu;
-  card.querySelector('#on-new').onclick=()=>{store.set('megyeharc-name',nameV());enter(code4(),true,nameV()).catch(()=>err('Nem sikerült kapcsolódni. Próbáld újra pár másodperc múlva.'))};
-  card.querySelector('#on-join').onclick=()=>{const c=card.querySelector('#on-code').value.trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(c))return err('A szobakód 4 karakter.');store.set('megyeharc-name',nameV());enter(c,false,nameV()).catch(()=>err('Nem sikerült kapcsolódni. Próbáld újra pár másodperc múlva.'))};
+  const fail=(e,c)=>{leaveRoom();onlineMenu();if(c)card.querySelector('#on-code').value=c;const t=card.querySelector('#on-err');t.textContent=e&&e.message==='no-room'?'Nincs ilyen szoba. Ellenőrizd a kódot, és hogy a házigazda már létrehozta-e.':'Nem sikerült kapcsolódni. Próbáld újra pár másodperc múlva.';t.hidden=false};
+  card.querySelector('#on-new').onclick=()=>{store.set('megyeharc-name',nameV());enter(code4(),true,nameV()).catch(e=>fail(e))};
+  card.querySelector('#on-join').onclick=()=>{const c=card.querySelector('#on-code').value.trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(c))return err('A szobakód 4 karakter.');store.set('megyeharc-name',nameV());enter(c,false,nameV()).catch(e=>fail(e,c))};
 }
 async function enter(code,host,nm){
   reset();leaveRoom();
   CODE=code;MODE='online';HOST=host;
   show(`<h3>Kapcsolódás a(z) ${esc(code)} szobához…</h3>`,'conn');
-  G=await ROOM.join('mh-'+code.toLowerCase());
+  G=await ROOM.join('mh-'+code.toLowerCase(),{host});
   try{history.replaceState(null,'','#mh-'+code.toLowerCase())}catch(e){}
   await G.presence({nm,host,at:Date.now()});
   offs.push(G.onPeers(ch=>{
