@@ -520,10 +520,13 @@ const STEPS={
   if(!S.pl[a].alive)return;
   S.turn=a;
   const mineR=owned(a);
-  let tg=IDS.filter(id=>S.own[id]!==undefined&&S.own[id]!==a&&R[id].nb.some(x=>mineR.includes(x)));
-  if(!tg.length)tg=IDS.filter(id=>S.own[id]!==undefined&&S.own[id]!==a);
-  say(`Ostrom ${r}/${S.rounds}`,`${nameOf(a)} támad egy szomszédos ellenséges megyét.`);
-  const id=await pickRegion(a,tg,()=>{const caps=tg.filter(isCap);if(caps.length&&Math.random()<.35)return pick(caps);const nc=tg.filter(x=>!isCap(x));return pick(nc.length?nc:tg)},'Válaszd ki, melyik ellenséges megyét támadod.');
+  // in the last round any enemy county can be attacked, not only neighbours
+  const last=r===S.rounds;
+  const enemy=IDS.filter(id=>S.own[id]!==undefined&&S.own[id]!==a&&S.pl[S.own[id]].alive);
+  let tg=last?enemy:enemy.filter(id=>R[id].nb.some(x=>mineR.includes(x)));
+  if(!tg.length)tg=enemy;
+  say(`Ostrom ${r}/${S.rounds}${last?' · utolsó kör':''}`,last?`Utolsó kör! ${nameOf(a)} bármelyik ellenséges megyét megtámadhatja.`:`${nameOf(a)} támad egy szomszédos ellenséges megyét.`);
+  const id=await pickRegion(a,tg,()=>{const caps=tg.filter(isCap);if(caps.length&&Math.random()<.35)return pick(caps);const nc=tg.filter(x=>!isCap(x));return pick(nc.length?nc:tg)},last?'Utolsó kör: bármelyik ellenséges megyét támadhatod, akár messze is.':'Válaszd ki, melyik ellenséges megyét támadod.');
   const d=S.own[id];
   await flash(id);
   say(null,`${nameOf(a)} megtámadja ${nameOf(d)} megyéjét: ${R[id].name}.`);
@@ -571,7 +574,7 @@ function menu(){
   card.querySelector('#m-local').onclick=localSetup;
   card.querySelector('#m-online').onclick=onlineMenu;
 }
-const RULES=`<ol class="rules"><li><b>Várépítés:</b> mindenki kap egy véletlenszerűen kijelölt fővárat (1000 pont, 3 bástya).</li><li><b>Terjeszkedés:</b> becslős kérdések. A legjobb tipp 3 szabad megyét ér, a második 2-t (200 pont/megye).</li><li><b>Ostrom:</b> 6 kör, körönként mindenki megtámad egy szomszédos ellenséges megyét. Feleletválasztós párbaj; ha mindketten jól felelnek, becslés dönt. Foglalás után a megye 100 ponttal többet ér, sikeres védekezés +100 pont.</li><li><b>Várostrom:</b> a várnak 3 bástyája van. Minden megnyert roham után a támadó azonnal jöhet a következő bástyára, egészen addig, amíg nem veszít. Ha mindhárom bástya ledől, a vesztes teljes birodalma a támadóé lesz.</li></ol>`;
+const RULES=`<ol class="rules"><li><b>Várépítés:</b> mindenki kap egy véletlenszerűen kijelölt fővárat (1000 pont, 3 bástya).</li><li><b>Terjeszkedés:</b> becslős kérdések. A legjobb tipp 3 szabad megyét ér, a második 2-t (200 pont/megye).</li><li><b>Ostrom:</b> 6 kör, körönként mindenki megtámad egy szomszédos ellenséges megyét, az utolsó körben pedig bármelyiket, akár távolit is. Feleletválasztós párbaj; ha mindketten jól felelnek, becslés dönt. Foglalás után a megye 100 ponttal többet ér, sikeres védekezés +100 pont.</li><li><b>Várostrom:</b> a várnak 3 bástyája van. Minden megnyert roham után a támadó azonnal jöhet a következő bástyára, egészen addig, amíg nem veszít. Ha mindhárom bástya ledől, a vesztes teljes birodalma a támadóé lesz.</li></ol>`;
 function localSetup(){
   reset();leaveRoom();blank('setup');
   const DEF=['Első játékos','Második játékos','Harmadik játékos','',''];
